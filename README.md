@@ -1,7 +1,5 @@
 # MulleUIWindow
 
-Part of [MulleUI](https://github.com/MulleUI) — UIKit-shaped modular GUI libraries for mulle-objc.
-
 #### Part of [MulleUI](https://github.com/MulleUI) — UIKit-shaped modular GUI libraries for mulle-objc.
 
 
@@ -143,22 +141,69 @@ UIWindow (at the top)
 
 ## Add
 
-Use [mulle-sde](//github.com/mulle-sde) to add MulleUIWindow to your project:
+
+
+
+
+### Add MulleUIWindow as a cmake subproject
+
+In your code include its header:
+
+``` c
+#include <MulleUIWindow/MulleUIWindow.h>
+```
+
+Add MulleUIWindow and its dependencies to your `CMakeLists.txt` with
+[FetchContent](https://cmake.org/cmake/help/latest/module/FetchContent.html):
+
+``` cmake
+include( FetchContent)
+
+include_directories( SYSTEM "${CMAKE_BINARY_DIR}/include")
+
+set( MULLEUIPUREWINDOW_TAG "master" CACHE STRING "branch or tag to fetch MulleUIPureWindow from")
+
+FetchContent_Declare( MULLEUIPUREWINDOW
+   GIT_REPOSITORY https://github.com/MulleUI/MulleUIPureWindow.git
+   GIT_TAG        "${MULLEUIPUREWINDOW_TAG}")
+FetchContent_MakeAvailable( MULLEUIPUREWINDOW)
+
+set( MULLEUIVIEW_TAG "master" CACHE STRING "branch or tag to fetch MulleUIView from")
+
+FetchContent_Declare( MULLEUIVIEW
+   GIT_REPOSITORY https://github.com/MulleUI/MulleUIView.git
+   GIT_TAG        "${MULLEUIVIEW_TAG}")
+FetchContent_MakeAvailable( MULLEUIVIEW)
+
+set( MULLECA_TAG "master" CACHE STRING "branch or tag to fetch MulleCA from")
+
+FetchContent_Declare( MULLECA
+   GIT_REPOSITORY https://github.com/MulleUI/MulleCA.git
+   GIT_TAG        "${MULLECA_TAG}")
+FetchContent_MakeAvailable( MULLECA)
+
+set( MULLE__OBJC__TOOLS_TAG "master" CACHE STRING "branch or tag to fetch mulle-objc-tools from")
+
+FetchContent_Declare( MULLE__OBJC__TOOLS
+   GIT_REPOSITORY https://github.com/mulle-objc/mulle-objc-tools.git
+   GIT_TAG        "${MULLE__OBJC__TOOLS_TAG}")
+FetchContent_MakeAvailable( MULLE__OBJC__TOOLS)
+
+set( MULLEUIWINDOW_TAG "master" CACHE STRING "branch or tag to fetch MulleUIWindow from")
+
+FetchContent_Declare( MULLEUIWINDOW
+   GIT_REPOSITORY https://github.com/MulleUI/MulleUIWindow.git
+   GIT_TAG        "${MULLEUIWINDOW_TAG}")
+FetchContent_MakeAvailable( MULLEUIWINDOW)
+
+target_link_libraries( ${PROJECT_NAME} PUBLIC MulleUIWindow)
+```
+
+Or add to your mulle-sde project with:
 
 ``` sh
 mulle-sde add github:MulleUI/MulleUIWindow
 ```
-
-To only add the sources of MulleUIWindow with dependency
-sources use [clib](https://github.com/clibs/clib):
-
-
-``` sh
-clib install --out src/MulleUI MulleUI/MulleUIWindow
-```
-
-Add `-isystem src/MulleUI` to your `CFLAGS` and compile all the sources that were downloaded with your project.
-
 
 ## Install
 
