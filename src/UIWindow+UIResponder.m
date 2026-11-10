@@ -39,6 +39,57 @@
 
 //#define FIRST_RESPONDER_DEBUG
 
+
+//
+// The regular search below is geometric: it finds the nearest responder
+// below/right or above/left. Tab traversal wraps around though, and with
+// nothing focused it has to start somewhere. Both are served by walking
+// the view hierarchy instead.
+//
+static UIView   *firstFocusableResponderInView( UIView *view)
+{
+   UIView   *subview;
+   UIView   *found;
+
+   if( ! view)
+      return( nil);
+
+   if( ! [view isHidden] && [view canBecomeFirstResponder])
+      return( view);
+
+   UIViewSubviewsFor( view, subview)
+   {
+      found = firstFocusableResponderInView( subview);
+      if( found)
+         return( found);
+   }
+   return( nil);
+}
+
+
+static UIView   *lastFocusableResponderInView( UIView *view)
+{
+   UIView   *subview;
+   UIView   *found;
+   UIView   *result;
+
+   if( ! view)
+      return( nil);
+
+   result = nil;
+   if( ! [view isHidden] && [view canBecomeFirstResponder])
+      result = view;
+
+   UIViewSubviewsFor( view, subview)
+   {
+      found = lastFocusableResponderInView( subview);
+      if( found)
+         result = found;
+   }
+   return( result);
+}
+
+
 @implementation UIWindow( UIResponder)
 
 - (id <UIResponder>) firstResponderSearchInPrimaryDirection:(CADirection) primaryDirection
@@ -60,12 +111,21 @@
 {
    id <UIResponder>  responder;
 
+   // nothing focused yet, start at the end
+   if( ! _firstResponder)
+      return( lastFocusableResponderInView( [self contentView]));
+
    responder = [super previousFirstResponder];
    if( responder)
       return( responder);
 
-   return( [self firstResponderSearchInPrimaryDirection:CADirectionTop
-                                     secondaryDirection:CADirectionLeft]);
+   responder = [self firstResponderSearchInPrimaryDirection:CADirectionTop
+                                         secondaryDirection:CADirectionLeft];
+   if( responder)
+      return( responder);
+
+   // nothing above/left, wrap around to the last responder
+   return( lastFocusableResponderInView( [self contentView]));
 }
 
 
@@ -73,11 +133,21 @@
 {
    id <UIResponder>  responder;
 
+   // nothing focused yet, start at the beginning
+   if( ! _firstResponder)
+      return( firstFocusableResponderInView( [self contentView]));
+
    responder = [super nextFirstResponder];
    if( responder)
       return( responder);
-   return( [self firstResponderSearchInPrimaryDirection:CADirectionBottom
-                                     secondaryDirection:CADirectionRight]);
+
+   responder = [self firstResponderSearchInPrimaryDirection:CADirectionBottom
+                                         secondaryDirection:CADirectionRight];
+   if( responder)
+      return( responder);
+
+   // nothing below/right, wrap around to the first responder
+   return( firstFocusableResponderInView( [self contentView]));
 }
 
 

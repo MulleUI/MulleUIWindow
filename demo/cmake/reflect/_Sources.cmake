@@ -32,6 +32,7 @@ src/main-star.m
 src/main-swapinterval.m
 src/main-trackingarea-animated.m
 src/main-trackingarea.m
+src/main-two-windows-retained.m
 src/main-window-accumulate.m
 src/main-window-buffered.m
 src/main-window-draw-simple.m
@@ -41,6 +42,7 @@ src/main-window-retained.m
 src/main-window-retained-view.m
 src/main-window-singlethread-retained.m
 src/main-window-singlethread-retained-view.m
+src/main-window-size-zero.m
 src/main-window-unbuffered.m
 src/main-window-view-draw.m
 src/main-window-volatile.m

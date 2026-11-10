@@ -131,42 +131,41 @@ static inline int   CGAlphaIsTransparent( float a)
    if( v.clipRect.size.width < 0.1 || v.clipRect.size.height < 0.1)
       return;
 
-#ifdef HAVE_RENDER_CACHE
    if( _cacheLayer)
    {
       [self addLayer:_cacheLayer
-       toRenderQueue:renderQueue,
-             context:&v];
-   }
-   else
-#endif
-   {
-      /*
-       * Layers
-       */
-      if( _shadowLayer)
-      {
-         // we don't clip the shadowLayer
-         memo                  = v.clipRect.size.width;
-         v.clipRect.size.width = INFINITY;
-         [self addLayer:_shadowLayer
-          toRenderQueue:renderQueue
-                context:&v];
-         v.clipRect.size.width = memo;
-      }
-
-      // memo: as there is usually only one layer, it probably not much
-      //       use to IMP this
-      [self addLayer:_mainLayer
        toRenderQueue:renderQueue
              context:&v];
+      // the cache layer contains this view's layers and its whole subtree,
+      // so nothing else needs to be rendered
+      return;
+   }
 
-      mulle_pointerarray_for( &_layers, layer)
-      {
-         [self addLayer:layer
-          toRenderQueue:renderQueue
-                context:&v];
-      }
+   /*
+    * Layers
+    */
+   if( _shadowLayer)
+   {
+      // we don't clip the shadowLayer
+      memo                  = v.clipRect.size.width;
+      v.clipRect.size.width = INFINITY;
+      [self addLayer:_shadowLayer
+       toRenderQueue:renderQueue
+             context:&v];
+      v.clipRect.size.width = memo;
+   }
+
+   // memo: as there is usually only one layer, it probably not much
+   //       use to IMP this
+   [self addLayer:_mainLayer
+    toRenderQueue:renderQueue
+          context:&v];
+
+   mulle_pointerarray_for( &_layers, layer)
+   {
+      [self addLayer:layer
+       toRenderQueue:renderQueue
+             context:&v];
    }
 
    /*

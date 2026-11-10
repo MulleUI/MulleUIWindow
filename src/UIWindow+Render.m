@@ -40,6 +40,31 @@
 #import "UIWindow+Layout.h"
 #import "UIWindow+RenderQueue.h"
 #import "UIWindow+Styling.h"
+#import "UIView+RenderQueue.h"
+
+
+//
+// Called immediately before the window framebuffer is bound (but with the
+// graphics context activated), the only sane place to create offscreen
+// render caches. The actual cache creation is implemented by MulleUICore,
+// here we only trigger it. If no library implements the method, nothing
+// happens.
+//
+static UIWindowDisplayBits
+   UIWindowWillRenderFrameCallback( UIPureWindow *self_in,
+                                    id <UIGraphicsContext> context,
+                                    struct CGFrameInfo *info,
+                                    UIWindowDisplayBits displayBits)
+{
+   UIWindow   *self = MULLE_OBJC_CLASS_CAST( UIWindow, self_in);
+   UIView     *view;
+
+   view = [self view];
+   if( view && [view respondsToSelector:@selector( updateRenderCachesWithContext:frameInfo:)])
+      [view updateRenderCachesWithContext:context
+                                frameInfo:info];
+   return( displayBits);
+}
 
 //#define LAYOUT_ANIMATIONS
 //#define RENDER_DEBUG
@@ -113,7 +138,8 @@
 // it's not clobbered by anything
 - (void) initCategory
 {
-   _frameCallback  = UIWindowDefaultRenderViews;
+   _frameCallback            = UIWindowDefaultRenderViews;
+   _willRenderFrameCallback  = UIWindowWillRenderFrameCallback;
 }
 
 

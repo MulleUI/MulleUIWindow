@@ -73,3 +73,19 @@ struct UIRenderQueueContext
           context:(struct UIRenderQueueContext *) v;
 @end
 
+
+//
+// Implemented by a higher level library (MulleUICore), which knows about
+// CGFramebuffer and the graphics layer classes. For each view that has
+// -needsCaching set, the view (and possibly its subtree) is rendered once
+// into an offscreen framebuffer, which is then used as the _cacheLayer.
+// This must be called before the main rendering starts, because framebuffers
+// can not be created during rendering. Views that don't cache return
+// immediately, so it is cheap to call on every frame.
+//
+@interface UIView( RenderCacheFuture) < MulleObjCFuture>
+
+- (void) updateRenderCachesWithContext:(id <UIGraphicsContext>) context
+                             frameInfo:(struct CGFrameInfo *) info;
+
+@end
