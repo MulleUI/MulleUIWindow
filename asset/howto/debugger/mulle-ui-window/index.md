@@ -20,7 +20,7 @@ mulle-sde code search initCategory
 
 ## Local references
 
-- `asset/dox/TOC.md`
+- `asset/dox/api/toc/index.md`
 - `demo/README.md`
 - `demo/main-demo-multithread.m`
 - `demo/main-two-windows.m`

@@ -262,6 +262,14 @@ UIWindowDisplayBits   UIWindowDefaultLayoutViews( UIWindow *self,
    /*
     * Animate
     */
+   // Running animations are an implicit request for the next frame. Callers
+   // add an animation and expect it to render, they should not have to know
+   // that this needs the NeedsNextFrame bit as well.
+   if( _postLayoutAnimator &&
+       [_postLayoutAnimator hasRunningAnimations] &&
+       ! (displayBits & UIWindowDisplayNeedsNextFrame))
+      displayBits |= UIWindowDisplayNeedsNextFrame;
+
    if( ! (displayBits & UIWindowDisplayNeedsNextFrame))
       return( displayBits);
 

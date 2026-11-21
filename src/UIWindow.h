@@ -115,6 +115,8 @@ typedef UIView   UIWindowPlane;
    // used for showing menus
    char                            _oldUserInteractionEnabled;
    char                            _oldMenuPlaneHidden;
+   // A menu-owned Space press keeps its release across close/focus/reopen.
+   BOOL                            _menuConsumesSpaceRelease;
 }
 
 

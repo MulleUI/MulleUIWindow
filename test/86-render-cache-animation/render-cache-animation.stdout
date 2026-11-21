@@ -1,0 +1,6 @@
+uncached      : 2 layer(s)
+cached        : 1 layer(s)
+alpha 0.5     : 1 layer(s), cache alpha 0.5
+origin moved  : 1 layer(s), cache kept
+subview moved : 1 layer(s), cache kept
+frame changed : 2 layer(s), cache gone

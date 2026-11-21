@@ -15,7 +15,7 @@ mulle-sde code search debuggingFlags
 
 ## Local references
 
-- `asset/dox/TOC.md`
+- `asset/dox/api/toc/index.md`
 - `src/UIWindow.h`
 - `src/UIWindow+FrameInfo.h`
 - `src/UIWindow+OneFrame.h`
