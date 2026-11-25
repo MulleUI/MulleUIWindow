@@ -167,8 +167,63 @@
 
    window = MULLE_OBJC_CLASS_CAST( UIWindow, [self window]);
    if( ! window)
+   {
       UIViewLog( "view has no window, so setNeedsDisplay does nothing");
-   [window setNeedsDisplay];
+      return;
+   }
+
+   // with dirty tracking the bounds are the smallest region we can assume
+   if( [window tracksDirtyRects])
+      [self setNeedsDisplayInRect:[self bounds]];
+   else
+      [window setNeedsDisplay];
+}
+
+
+//
+// rect is in our bounds space. See UIView+UIWindow.h.
+//
+- (void) setNeedsDisplayInRect:(CGRect) rect
+{
+   UIWindow   *window;
+   UIView     *view;
+   UIView     *owner;
+   CGRect     windowRect;
+
+   window = MULLE_OBJC_CLASS_CAST( UIWindow, [self window]);
+   if( ! window)
+   {
+      UIViewLog( "view has no window, so setNeedsDisplayInRect does nothing");
+      return;
+   }
+
+   // without dirty tracking the whole window is repainted anyway
+   if( ! [window tracksDirtyRects])
+   {
+      [window setNeedsDisplay];
+      return;
+   }
+
+   //
+   // If some ancestor (or self) caches its subtree, the change is absorbed
+   // there: invalidate that cache instead of bubbling to the window. The
+   // cache is simply rebuilt (coarse, but correct) on the next frame.
+   //
+   owner = nil;
+   for( view = self; view; view = view->_superview)
+   {
+      if( view->_cacheLayer)
+      {
+         owner = view;
+         break;
+      }
+   }
+   if( owner)
+      [owner setNeedsCaching];
+
+   windowRect = [self convertRect:rect
+                           toView:nil];   // nil == window space
+   [window setNeedsDisplayInRect:windowRect];
 }
 
 

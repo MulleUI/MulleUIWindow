@@ -143,6 +143,89 @@ static UIWindowDisplayBits
 }
 
 
+//
+// Decide what has to be drawn this frame. Anything that cannot be proven
+// clean becomes "full" (CGRectInfinite), which is always correct. Only an
+// opting-in (-tracksDirtyRects) window on a retained framebuffer can ever
+// return something smaller.
+//
+- (CGRect) computeRenderRegionWithGraphicsContext:(id <UIGraphicsContext>) context
+                                        frameInfo:(struct CGFrameInfo *) info
+{
+   CGRect   frame;
+   CGRect   rect;
+
+   if( ! _tracksDirtyRects)
+      return( CGRectInfinite);
+
+   // a framebuffer that is cleared every frame must be fully redrawn
+   if( [context needsFramebufferClear])
+      return( CGRectInfinite);
+
+   //
+   // -clearFrame: only calls -clearFramebufferNoColor (which preserves the
+   // color bits) under exactly this condition. In every other case the color
+   // underneath the region would be gone, so the whole window has to be drawn.
+   //
+   if( ! ([self isOpaque] || info->alpha != 1.0))
+      return( CGRectInfinite);
+
+   // running animations relocate layers without marking a dirty rect
+   if( [_preLayoutAnimator numberOfActiveAnimations] ||
+       [_postLayoutAnimator numberOfActiveAnimations])
+      return( CGRectInfinite);
+
+   // without a way to reset the background of a subregion we can't do less
+   if( ! [(id) context respondsToSelector:@selector( fillRect:hexColor:)])
+      return( CGRectInfinite);
+
+   rect = _dirtyRect;
+   if( CGRectIsNull( rect))
+      return( CGRectNull);
+
+   frame        = [self frame];
+   frame.origin = CGPointMake( 0.0, 0.0);   // window space
+   rect         = CGRectIntersection( rect, frame);
+   if( CGRectIsNull( rect) || CGRectIsEmpty( rect))
+      return( CGRectNull);
+
+   return( rect);
+}
+
+
+- (CGRect) renderRegionWithGraphicsContext:(id <UIGraphicsContext>) context
+                                 frameInfo:(struct CGFrameInfo *) info
+{
+   _renderRegion      = [self computeRenderRegionWithGraphicsContext:context
+                                                           frameInfo:info];
+   _renderRegionValid = YES;
+   return( _renderRegion);
+}
+
+
+- (CGRect) currentRenderRegion
+{
+   // if no region was computed for this frame, assume the worst
+   return( _renderRegionValid ? _renderRegion : CGRectInfinite);
+}
+
+
+//
+// Restore the background color under region. This replaces the framebuffer
+// clear for the (retained) window, since only a subregion is being redrawn.
+// The layers composited afterwards paint on top of it.
+//
+- (void) fillRenderRegion:(CGRect) region
+          graphicsContext:(id <UIGraphicsContext>) context
+{
+   id <UIGraphicsDrawing>   drawing;
+
+   drawing = MULLE_OBJC_PROTOCOL_CAST( UIGraphicsDrawing, context);
+   [drawing fillRect:region
+            hexColor:[self backgroundHexColor]];
+}
+
+
 // use very basic drawing
 // render everything line by line
 //
@@ -263,6 +346,7 @@ UIWindowDisplayBits
 {
    UIWindow              *self = MULLE_OBJC_CLASS_CAST( UIWindow, self_in);
    UIWindowDisplayBits   returnBits;
+   CGRect                region;
 
    UIWindowDisplayBitsLogVerbose( "enters (%s)", UIWindowDisplayBitsUTF8String( displayBits));
 
@@ -278,9 +362,30 @@ UIWindowDisplayBits
    displayBits = UIWindowDefaultPrepareRenderQueue( self, context, info, displayBits);
    returnBits  = displayBits & ~0xFFFF;
 
-   // Drawing always happens when a frame runs.
-   [self renderLayersInFrame:info
-             graphicsContext:context];
+   //
+   // The render queue and the background fill are restricted to the region
+   // computed for this frame. For a normal (non -tracksDirtyRects) window
+   // that region is CGRectInfinite, so this is the same as always drawing
+   // everything. Only an opting-in retained window can produce a smaller
+   // region, or CGRectNull (nothing changed) to skip drawing outright.
+   //
+   region = [self currentRenderRegion];
+   if( CGRectIsNull( region))
+      UIWindowRenderLogVerbose( "dirty region is empty, skipping draw");
+   else
+   {
+      // the framebuffer was not cleared, so restore the background under the
+      // region before the layers are composited on top of it
+      if( ! CGRectIsInfinite( region))
+         [self fillRenderRegion:region
+                graphicsContext:context];
+
+      [self renderLayersInFrame:info
+                graphicsContext:context];
+   }
+
+   // the next frame starts out clean (this also drops the render region)
+   [self resetDirtyRect];
 
    UIWindowDisplayBitsLogVerbose( "returns (%s)", UIWindowDisplayBitsUTF8String( returnBits));
    return( returnBits);

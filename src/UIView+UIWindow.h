@@ -54,6 +54,11 @@
 - (CGFloat) pixelsPerInchOfCurrentScreen  MULLE_OBJC_THREADSAFE_METHOD;
 - (void) setNeedsDisplay                  MULLE_OBJC_THREADSAFE_METHOD;
 
+// rect is in the receiver's own (bounds) coordinate system. If an enclosing
+// view caches its subtree, the cache is invalidated instead. On a window
+// without -tracksDirtyRects this degrades to -setNeedsDisplay.
+- (void) setNeedsDisplayInRect:(CGRect) rect;
+
 // this flag is forwarded to the enclosing UIWindow
 // will assert if none is present
 - (void) setNeedsLayout;

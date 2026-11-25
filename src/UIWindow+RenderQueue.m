@@ -38,6 +38,7 @@
 
 #import "UIWindow+Layout.h"
 #import "UIWindow+DebugPrivate.h"
+#import "UIWindow+Render.h"
 #import "UIView+RenderQueue.h"
 
 
@@ -45,6 +46,8 @@
 @implementation UIWindow ( RenderQueue)
 
 @dependency UIWindow( Layout);
+@dependency UIWindow( Render);
+MULLE_OBJC_DEPENDS_ON_CATEGORY( UIWindow, Render);
 
 
 - (UIWindowDisplayBits) willLayoutWithAbsoluteTime:(mulle_absolutetime_t) renderStart
@@ -83,10 +86,20 @@
            graphicsContext:(id <UIGraphicsContext>) context
 {
    struct UIRenderQueueContext  v;
+   CGRect                       region;
+
+   //
+   // Only the region that changed needs to be built. For a normal window this
+   // is CGRectInfinite (no culling, same as before). CGRectNull means nothing
+   // is dirty, so the queue stays empty.
+   //
+   region = [self currentRenderRegion];
+   if( CGRectIsNull( region))
+      return;
 
    v.context  = context;
    v.xform    = CGAffineTransformMakeIdentity();
-   v.clipRect = CGRectMake( -INFINITY, -INFINITY, INFINITY, INFINITY);
+   v.clipRect = region;
    v.alpha    = 1.0;
 
    //UIViewSubviewsFor( self->_view, view)
@@ -103,6 +116,10 @@
    UIWindowRenderLog( "%s", CGFrameInfoUTF8String( info));
 
    MulleWindowProfileBegin();
+
+   // decide (and stash) what has to be drawn this frame before building it
+   [self renderRegionWithGraphicsContext:context
+                              frameInfo:info];
 
    _mulle_pointerarray_reset( &_renderQueue);
    [self createRenderQueue:&_renderQueue

@@ -540,6 +540,71 @@ static struct
 }
 
 
+#pragma mark - dirty rect tracking
+
+- (BOOL) tracksDirtyRects
+{
+   return( _tracksDirtyRects);
+}
+
+
+- (void) setTracksDirtyRects:(BOOL) flag
+{
+   CGRect   frame;
+
+   if( flag == _tracksDirtyRects)
+      return;
+
+   _tracksDirtyRects = flag;
+
+   // the first frame after switching on has to cover everything
+   if( flag)
+   {
+      frame         = [self frame];
+      frame.origin  = CGPointMake( 0.0, 0.0);   // window space
+      _dirtyRect    = frame;
+   }
+   else
+      _dirtyRect = CGRectNull;
+
+   [self setNeedsDisplayBit:UIWindowDisplayNeedsDisplay];
+}
+
+
+- (void) unionDirtyRect:(CGRect) rect
+{
+   if( ! _tracksDirtyRects)
+      return;
+   if( CGRectIsNull( rect) || CGRectIsEmpty( rect))
+      return;
+   if( CGRectIsNull( _dirtyRect))
+      _dirtyRect = rect;
+   else
+      _dirtyRect = CGRectUnion( _dirtyRect, rect);
+}
+
+
+- (void) setNeedsDisplayInRect:(CGRect) rect
+{
+   [self setNeedsDisplayBit:UIWindowDisplayNeedsDisplay];
+   [self unionDirtyRect:rect];
+}
+
+
+- (CGRect) dirtyRect
+{
+   return( _dirtyRect);
+}
+
+
+- (void) resetDirtyRect
+{
+   _dirtyRect         = CGRectNull;
+   _renderRegion      = CGRectNull;
+   _renderRegionValid = NO;
+}
+
+
 - (BOOL) isTracking
 {
    return( mulle_pointerarray_get_count( &_trackingViews) != 0);

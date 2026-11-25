@@ -1,0 +1,15 @@
+untracked: null
+enabled: (0,0,640,480)
+reset: null
+one: (10,10,20,20)
+union: (10,10,40,40)
+view: (100,50,10,10)
+moved: (100,50,60,60)
+hidden: (120,70,40,40)
+added: (10,10,5,5)
+removed: (10,10,5,5)
+added-explicit: (10,10,5,5)
+region: (5,6,7,8)
+empty: null
+clearing: infinite
+translucent: infinite

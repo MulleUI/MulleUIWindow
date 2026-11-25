@@ -95,6 +95,17 @@ typedef UIView   UIWindowPlane;
    CAAnimator                      *_postLayoutAnimator;
    struct mulle_pointerarray       _renderQueue;      // layers to render
 
+   // opt-in dirty rectangle tracking, in window space. CGRectNull (the default
+   // after -resetDirtyRect) means "nothing is dirty". Written from the main
+   // thread, consumed by the render/window thread.
+   CGRect                          _dirtyRect;
+   BOOL                            _tracksDirtyRects;
+
+   // the region computed for the frame currently being rendered, see
+   // -renderRegionWithGraphicsContext:. Only valid while _renderRegionValid.
+   CGRect                          _renderRegion;
+   BOOL                            _renderRegionValid;
+
 @protected
    //
    // this lock is given to the root view, you don't interact with it
@@ -240,6 +251,31 @@ typedef UIView   UIWindowPlane;
 // rebuild render queue and draw layers (no layout)
 - (void) setNeedsRenderLayers                MULLE_OBJC_THREADSAFE_METHOD;
 - (BOOL) needsRenderLayers                   MULLE_OBJC_THREADSAFE_METHOD;
+
+//
+// Opt-in dirty rectangle tracking. Default NO. When NO, -setNeedsDisplayInRect:
+// marks the whole window for display and no region is accumulated, so
+// everything behaves as if this feature did not exist.
+//
+// When YES, the window accumulates the union of all invalidated rectangles
+// (window space) since the last frame. Renderers may use -dirtyRect to skip
+// recompositing unchanged areas. Set to YES with a window that keeps its
+// framebuffer across frames (opaque), otherwise the region cannot be honoured.
+//
+@property( assign) BOOL    tracksDirtyRects;      // default: NO
+
+// mark rect (window space) as needing display and, if tracking, accumulate it
+- (void) setNeedsDisplayInRect:(CGRect) rect;
+
+// accumulate a rect (window space) into the dirty region, without scheduling
+// a frame; used internally (a no-op if ! tracksDirtyRects)
+- (void) unionDirtyRect:(CGRect) rect;
+
+// the accumulated region in window space, or CGRectNull if nothing is dirty
+- (CGRect) dirtyRect;
+
+// forget the accumulated region (call after a frame was rendered)
+- (void) resetDirtyRect;
 
 - (CAAnimator *) preLayoutAnimator;
 - (CAAnimator *) postLayoutAnimator;

@@ -90,5 +90,16 @@ struct UIWindowDebugInfo
 - (void) renderLayersInFrame:(struct CGFrameInfo *) info
             graphicsContext:(id <UIGraphicsContext>) context;
 
+//
+// The window-space region that has to be recomposited for the frame that is
+// about to be rendered. CGRectInfinite means "the whole window" (the default
+// and the only possible answer when -tracksDirtyRects is NO). CGRectNull means
+// "nothing is dirty, skip drawing". This computes and stashes the region for
+// the current frame; -currentRenderRegion only reads it back.
+//
+- (CGRect) renderRegionWithGraphicsContext:(id <UIGraphicsContext>) context
+                                  frameInfo:(struct CGFrameInfo *) info;
+- (CGRect) currentRenderRegion;
+
 @end
 
