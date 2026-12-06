@@ -254,7 +254,14 @@
 {
    // easy shortcut
    if( mulle_pointerarray_get_count( &_trackingViews) == 0)
+   {
+      // nothing to rebuild, but the stale mark is still consumed here: the
+      // render asks for a fake motion while it is set (see
+      // -render_adjustFrameWithFrameInfo:), and an unconsumed mark would ask
+      // again on every single frame
+      _quadtreeNeedsSetup = NO;
       return( NULL);
+   }
 
    if( ! _quadtree || _quadtreeNeedsSetup)
    {
@@ -265,9 +272,24 @@
 }
 
 
-- (void) invalidateQuadTree
+//
+// Content can move without the window size changing: the wheel scrolling a list
+// under a parked pointer is the everyday case. Neither -setNeedsDisplay
+// (contents changed) nor -setNeedsLayout (geometry resized) says anything about
+// it, so this marks the tracking stale. The next render turns that into a fake
+// mouse motion request (-render_adjustFrameWithFrameInfo:), which the event
+// handling sends; the hover is then reconciled against the moved geometry and
+// the mark is consumed by accessing -quadtree. Cheap and idempotent.
+//
+- (void) setNeedsRetracking
 {
    _quadtreeNeedsSetup = YES;
+}
+
+
+- (void) invalidateQuadTree
+{
+   [self setNeedsRetracking];
 }
 
 

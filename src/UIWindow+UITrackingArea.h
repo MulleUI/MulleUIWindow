@@ -82,6 +82,20 @@ enum
 @interface UIWindow( UITrackingArea)
 
 - (void) setupQuadtree;
+
+//
+// The third geometry change, alongside -setNeedsDisplay (contents changed) and
+// -setNeedsLayout (geometry resized): geometry that *moved* with its size
+// unchanged. A scroll view sliding its rows under a parked pointer is the
+// everyday case. Neither of the other two says anything about it, yet the hover
+// has to follow the content - and only a mouse motion event reconciles the
+// hover, which a wheel never sends. Use this instead of -setNeedsLayout then.
+// It marks the tracking stale; the next render asks for the one fake motion
+// that does it (-render_adjustFrameWithFrameInfo:). Cheap and idempotent.
+//
+- (void) setNeedsRetracking;
+
+// historical name for marking the tracking quadtree stale
 - (void) invalidateQuadTree;
 
 // Use -[UIView addTrackingAreaWithRect:toWindow:userInfo:]. It will call

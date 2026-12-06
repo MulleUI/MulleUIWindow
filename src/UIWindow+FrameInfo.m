@@ -62,6 +62,20 @@
       [self _setFrame:info->window.frame]; // don't trigger property change
       displayBits |= UIWindowDisplayNeedsLayout;
    }
+
+   //
+   // Content can move without the window size changing: a scroll view slides its
+   // rows under a pointer that never moves. -setNeedsRetracking marks the
+   // tracking stale for exactly that, but the only thing that reconciles the
+   // hover is a mouse motion event, and a wheel sends none. Ask for the one fake
+   // motion that does it - the same request the layout path makes after a
+   // relayout. It is drained by the event handling (-executeEventQueue), where
+   // accessing the quadtree rebuilds it from the moved geometry and clears the
+   // flag again.
+   //
+   if( _quadtreeNeedsSetup)
+      displayBits |= UIWindowDisplayNeedsMouseEvent;
+
    return( displayBits);
 }
 
