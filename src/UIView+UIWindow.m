@@ -67,7 +67,7 @@
    UIWindow  *window;
    UIWindow  *oldWindow;
 
-   window = MULLE_OBJC_CLASS_CAST_OR_NIL( UIWindow, aWindow);
+   window = MULLE_OBJC_CLASS_CAST( UIWindow, aWindow);
    if( _window == window)
       return;
 

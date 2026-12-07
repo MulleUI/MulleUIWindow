@@ -189,7 +189,7 @@ static inline int   CGAlphaIsTransparent( float a)
    MULLE_C_UNUSED( renderQueue);
    MULLE_C_UNUSED( context);
 
-   abort(); // only UIWindow can do this currently
+   MULLE_OBJC_METHOD_REQUIRES_OVERRIDE( "outside of UIWindow");
 }
 
 
