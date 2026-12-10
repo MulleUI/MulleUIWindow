@@ -67,6 +67,7 @@ UIWindow provides a sophisticated tracking area system using quadtrees for effic
 - `@property( assign) BOOL loadDefaultFont` - Whether to load default font (default: YES)
 - `@property( retain) id styleSheet` - Optional style sheet object for view styling (renamed from `styler`)
 - `@property( retain) UIView *contentView` - Convenience accessor to content view
+- `@property( assign) BOOL tracksDirtyRects` - Opt-in dirty rectangle tracking in window space (default: NO)
 
 **Window Planes** (available when `UIWindowStylePlanes` is set in style mask):
 - `@property( readonly) UIWindowPlane *contentPlane` - Main content area
@@ -113,6 +114,11 @@ UIWindow provides a sophisticated tracking area system using quadtrees for effic
 - (void) setNeedsRenderLayers                MULLE_OBJC_THREADSAFE_METHOD;
 - (BOOL) needsRenderLayers                   MULLE_OBJC_THREADSAFE_METHOD;
 // Previously named setNeedsRedraw / needsRedraw
+// Dirty rectangle tracking (opt-in via tracksDirtyRects)
+- (void) setNeedsDisplayInRect:(CGRect) rect;
+- (void) unionDirtyRect:(CGRect) rect;
+- (CGRect) dirtyRect;
+- (void) resetDirtyRect;
 // Content view management
 - (UIView *) contentView;
 - (void) setContentView:(UIView *) view;
@@ -320,6 +326,12 @@ UIWindowDisplayBits
 - (void) renderLayersInFrame:(struct CGFrameInfo *) info
             graphicsContext:(id <UIGraphicsContext>) context;
 
+// Window-space region to recomposite for the frame about to be rendered
+// (CGRectInfinite = whole window, CGRectNull = nothing dirty, skip drawing)
+- (CGRect) renderRegionWithGraphicsContext:(id <UIGraphicsContext>) context
+                                  frameInfo:(struct CGFrameInfo *) info;
+- (CGRect) currentRenderRegion;
+
 @end
 
 // Complete render pipeline (layout + prepare + draw)
@@ -379,6 +391,12 @@ enum
 ```objc
 // Quadtree management for efficient spatial queries
 - (void) setupQuadtree;
+
+// Mark tracking stale when geometry moved but its size stayed the same
+// (e.g. a scroll view sliding its rows); the next render reconciles the hover
+- (void) setNeedsRetracking;
+
+// historical name for marking the tracking quadtree stale
 - (void) invalidateQuadTree;
 
 // Tracking view management (use UIView methods, not these directly)
@@ -420,6 +438,10 @@ enum
 
 // Request display update (thread-safe)
 - (void) setNeedsDisplay                  MULLE_OBJC_THREADSAFE_METHOD;
+
+// Request display update for a rect in the receiver's own (bounds) coordinates;
+// degrades to -setNeedsDisplay on a window without -tracksDirtyRects
+- (void) setNeedsDisplayInRect:(CGRect) rect;
 
 // Request layout (forwarded to window)
 - (void) setNeedsLayout;
@@ -654,6 +676,16 @@ struct UIRenderQueueContext
 - (void) addLayer:(id <UILayer>) layer
     toRenderQueue:(struct mulle_pointerarray *) renderQueue
           context:(struct UIRenderQueueContext *) v;
+
+@end
+
+@interface UIView( RenderCacheFuture) < MulleObjCFuture>
+
+// Implemented by a higher level library (MulleUICore). For each view with
+// -needsCaching set, renders the view (and possibly its subtree) once into an
+// offscreen framebuffer used as the _cacheLayer. Must run before main rendering
+- (void) updateRenderCachesWithContext:(id <UIGraphicsContext>) context
+                             frameInfo:(struct CGFrameInfo *) info;
 
 @end
 ```
