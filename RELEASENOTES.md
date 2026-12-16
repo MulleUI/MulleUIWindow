@@ -3,6 +3,11 @@
 
 
 
+
+
+
+
+
 * document adding MulleUIWindow as a CMake subproject via FetchContent, replacing the previous clib-only instructions
 * document opt-in dirty rectangle tracking (`tracksDirtyRects`, `-setNeedsDisplayInRect:`, `-unionDirtyRect:`, `-dirtyRect`, `-resetDirtyRect`)
 * document `-renderRegionWithGraphicsContext:frameInfo:` and `-currentRenderRegion` for per-frame recomposition
