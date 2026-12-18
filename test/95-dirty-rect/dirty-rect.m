@@ -195,6 +195,8 @@ int   main( void)
                                          frameInfo:&frameInfo];
    showRect( "translucent", region);
 
+   [clearing release];
+   [retained release];
    [window release];
    return( 0);
 }
